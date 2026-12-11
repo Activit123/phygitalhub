@@ -38,4 +38,39 @@ fragmentate. Asta limitează scalarea și retenția clienților.
 
 ## Starea repository-ului
 
-Repository nou. Scheletul inițial (backend, frontend, arhitectură) vine prin primul pull request.
+Acum există fundația multi-tenant:
+
+- `backend/`: API Spring Boot 4 (Java 21, PostgreSQL, Flyway), organizat ca **monolit modular**.
+  Conține modelul de tenant (firmă client, branding, plan, module active), rezolvarea tenantului din
+  subdomeniu sau din headerul `X-Tenant` și izolarea automată a datelor pe tenant.
+- `frontend/`: dashboard B2B (Vite + React + TypeScript) care aplică branding-ul tenantului și gestionează locațiile.
+- `docs/architecture.md`: arhitectura și deciziile luate.
+
+Urmează: autentificare (utilizatori ai platformei, administratori de tenant, clienți finali), apoi modulele
+de loialitate și gamificare. Vezi [Roadmap](docs/architecture.md#roadmap).
+
+## Pornire locală
+
+Cerințe: Java 21, Maven 3.9+, Node 20+, Docker (pentru PostgreSQL).
+
+```bash
+# 1. Baza de date
+docker compose up -d
+
+# 2. Backend (http://localhost:8080)
+cd backend
+PHYGITALHUB_PLATFORM_KEY=cheie-locala mvn spring-boot:run
+
+# 3. Creează un tenant de test
+curl -X POST localhost:8080/api/platform/tenants \
+  -H 'X-Platform-Key: cheie-locala' -H 'Content-Type: application/json' \
+  -d '{"slug":"la-barlog","name":"La Bârlog","plan":"PRO","modules":["LOYALTY","GAMIFICATION"]}'
+
+# 4. Dashboard (http://localhost:5173)
+cd ../frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL).

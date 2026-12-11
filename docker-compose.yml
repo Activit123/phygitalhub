@@ -1,0 +1,15 @@
+# Doar pentru dezvoltare locală.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: phygitalhub
+      POSTGRES_USER: phygitalhub
+      POSTGRES_PASSWORD: phygitalhub
+    ports:
+      - "5432:5432"
+    volumes:
+      - phygitalhub-db:/var/lib/postgresql/data
+
+volumes:
+  phygitalhub-db:

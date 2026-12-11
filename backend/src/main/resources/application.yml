@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: phygitalhub-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/phygitalhub}
+    username: ${DATABASE_USERNAME:phygitalhub}
+    password: ${DATABASE_PASSWORD:phygitalhub}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+phygitalhub:
+  # Domeniul de bază pentru subdomeniile tenanților: <slug>.<base-domain>. Gol = doar header X-Tenant.
+  base-domain: ${PHYGITALHUB_BASE_DOMAIN:}
+  # Cheia pentru /api/platform/**. Goală = endpoint-urile platformei sunt închise.
+  platform-key: ${PHYGITALHUB_PLATFORM_KEY:}
+  # Originea dashboard-ului (CORS), ex. http://localhost:5173
+  cors-origins: ${PHYGITALHUB_CORS_ORIGINS:http://localhost:5173}
