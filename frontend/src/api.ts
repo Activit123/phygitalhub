@@ -31,10 +31,12 @@ const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 /**
  * În producție tenantul vine din subdomeniu (backend-ul îl citește din Host).
- * În dezvoltare (localhost) îl trimitem explicit în headerul X-Tenant.
+ * În dezvoltare (localhost) îl trimitem explicit în headerul X-Tenant:
+ * din `?tenant=<slug>` în URL, altfel din VITE_DEV_TENANT.
  */
 function tenantHeaders(): Record<string, string> {
-  const devTenant = import.meta.env.VITE_DEV_TENANT
+  const fromUrl = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('tenant') : null
+  const devTenant = fromUrl || import.meta.env.VITE_DEV_TENANT
   return devTenant ? { 'X-Tenant': devTenant } : {}
 }
 

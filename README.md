@@ -71,6 +71,7 @@ cd ../frontend
 cp .env.example .env
 npm install
 npm run dev
+# Schimbi firma din URL: http://localhost:5173/?tenant=escape-x
 ```
 
 Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL).
