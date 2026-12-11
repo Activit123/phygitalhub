@@ -1,16 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, type Location, type PlatformModule, type TenantConfig } from './api'
-
-const MODULE_LABELS: Record<PlatformModule, string> = {
-  LOYALTY: 'Loialitate',
-  GAMIFICATION: 'Gamificare',
-  MENU_ORDERS: 'Meniu și comenzi',
-  AI_RECOMMENDATIONS: 'Recomandări AI',
-  SMART_TABLES: 'Mese smart',
-  SMART_LOCKERS: 'Lockere smart',
-  XR: 'Realitate virtuală',
-  ESCAPE_ROOM: 'Escape room',
-}
+import { api, MODULE_LABELS, type Location, type TenantConfig } from './api'
 
 export default function App() {
   const [config, setConfig] = useState<TenantConfig | null>(null)
@@ -48,7 +37,13 @@ export default function App() {
     }
   }
 
-  if (error) return <main className="page"><p className="error">Nu am putut încărca datele: {error}</p></main>
+  if (error)
+    return (
+      <main className="page">
+        <p className="error">Nu am putut încărca datele: {error}</p>
+        <p><a href="?platform">Mergi la administrarea platformei</a></p>
+      </main>
+    )
   if (!config) return <main className="page"><p>Se încarcă...</p></main>
 
   return (
@@ -59,6 +54,7 @@ export default function App() {
           <h1>{config.branding.appName ?? config.name}</h1>
           <p className="muted">Dashboard B2B · {config.slug}</p>
         </div>
+        <a href="?platform" className="header-link">Toate firmele</a>
       </header>
 
       <section>

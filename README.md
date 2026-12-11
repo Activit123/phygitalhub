@@ -72,6 +72,7 @@ cp .env.example .env
 npm install
 npm run dev
 # Schimbi firma din URL: http://localhost:5173/?tenant=escape-x
+# Administrarea platformei (listă firme, firmă nouă): http://localhost:5173/?platform
 ```
 
 Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL).
