@@ -45,3 +45,70 @@ h2 { font-size: 1.1rem; margin-top: 28px; }
 button.link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
 .tenant-form fieldset.owner { grid-template-columns: 1fr; }
 .narrow > .muted { margin-bottom: 16px; }
+
+/* ---- dashboard: taburi, casa ---- */
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 16px 0 0; border-bottom: 1px solid var(--border); }
+.tabs button { background: none; border: 0; padding: 10px 14px; font: inherit; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; }
+.tabs button.active { color: var(--text); font-weight: 600; border-bottom-color: var(--brand-primary); }
+.panel { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0; display: grid; gap: 10px; }
+.panel p { margin: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.list li.row { display: flex; }
+.inactive { opacity: 0.5; }
+.form button:disabled { opacity: 0.5; cursor: default; }
+.table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.table th, .table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+.code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.08em; font-weight: 700; }
+h3 { font-size: 1rem; margin: 22px 0 8px; }
+
+/* ---- aplicația clienților (pe telefon) ---- */
+.phone { max-width: 460px; margin: 0 auto; min-height: 100vh; background: #fff; display: flex; flex-direction: column; box-shadow: 0 0 0 1px var(--border); }
+.pad { padding: 20px; }
+.hero { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); color: #fff; padding: 48px 24px 32px; text-align: center; }
+.hero h1 { margin: 8px 0; font-size: 1.8rem; }
+.hero p { margin: 0; opacity: 0.92; }
+.hero-logo { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 16px; padding: 6px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #f1f3f5; border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+.seg button { border: 0; background: none; padding: 10px; border-radius: 8px; font: inherit; cursor: pointer; }
+.seg button.active { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.app-form { display: grid; gap: 12px; }
+.app-form label { display: grid; gap: 4px; font-size: 0.9rem; font-weight: 600; }
+.app-form input { padding: 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-weight: 400; }
+.btn { background: var(--brand-primary); color: #fff; border: 0; border-radius: 12px; padding: 13px 18px; font: inherit; font-weight: 600; cursor: pointer; width: 100%; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.secondary { background: #f1f3f5; color: var(--text); }
+.btn.small-btn { width: auto; padding: 8px 14px; white-space: nowrap; }
+.app-top { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--brand-primary); color: #fff; position: sticky; top: 0; z-index: 1; }
+.app-logo { width: 30px; height: 30px; object-fit: contain; background: #fff; border-radius: 8px; }
+.coins-pill { margin-left: auto; background: rgba(255,255,255,.2); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+.app-body { flex: 1; padding: 16px 18px 90px; }
+.app-body h2 { margin: 6px 0 4px; }
+.app-body .muted.small { margin-bottom: 8px; }
+.hello { font-size: 1.35rem; }
+.app-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px; display: flex; background: #fff; border-top: 1px solid var(--border); }
+.app-nav button { flex: 1; border: 0; background: none; padding: 8px 2px 10px; display: grid; gap: 2px; justify-items: center; font-size: 0.72rem; color: var(--muted); cursor: pointer; }
+.app-nav button span { font-size: 1.25rem; }
+.app-nav button.active { color: var(--brand-primary); font-weight: 600; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin: 10px 0; }
+.card p { margin: 4px 0; }
+.card.level { background: #f8f9fb; }
+.badge { background: var(--brand-primary); color: #fff; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 0.9rem; }
+.bar { height: 10px; background: #e9ecef; border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
+.bar > div { height: 100%; background: var(--brand-secondary); border-radius: 999px; transition: width .4s; }
+.card.coins { display: flex; align-items: baseline; justify-content: space-between; cursor: pointer; background: color-mix(in srgb, var(--brand-secondary) 12%, #fff); }
+.big { font-size: 1.6rem; font-weight: 700; }
+.member-card { display: flex; gap: 14px; align-items: center; }
+.member-card .code { font-size: 1.3rem; margin: 2px 0; }
+.qr { display: block; border-radius: 8px; }
+.quest.done { opacity: 0.7; }
+.quest.done .bar > div { background: #12b76a; }
+.reward { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reward.used { opacity: 0.55; }
+.as-button { width: 100%; font: inherit; cursor: pointer; text-align: left; }
+.voucher { text-align: center; display: grid; justify-items: center; gap: 8px; padding-top: 20px; }
+.voucher .code { font-size: 2rem; margin: 0; }
+.ranking { list-style: none; padding: 0; margin: 10px 0; }
+.ranking li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.ranking li.me { background: color-mix(in srgb, var(--brand-primary) 10%, #fff); border-radius: 10px; font-weight: 600; }
+.ranking .rank { width: 28px; text-align: center; }
+.ranking .name { flex: 1; }

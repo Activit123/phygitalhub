@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, authApi, MODULE_LABELS, session, type Location, type MembershipRole, type TenantConfig } from './api'
+import { CasaPanel, CustomersPanel, QuestsPanel, RewardsPanel } from './DashboardPanels'
 import Login from './Login'
 
 const DASHBOARD_ROLES: MembershipRole[] = ['OWNER', 'STAFF']
+
+type Tab = 'overview' | 'casa' | 'quests' | 'rewards' | 'customers'
 
 export default function App() {
   const [config, setConfig] = useState<TenantConfig | null>(null)
@@ -12,6 +15,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
+  const [tab, setTab] = useState<Tab>('overview')
 
   // Configurația firmei e publică: o încărcăm și pe ecranul de login, pentru branding.
   useEffect(() => {
@@ -98,9 +102,41 @@ export default function App() {
       </main>
     )
 
+  const loyalty = config.modules.includes('LOYALTY')
+  const gamification = config.modules.includes('GAMIFICATION')
+  const owner = role === 'OWNER'
+  const appLink = `?app&tenant=${config.slug}`
+  const tabs: { id: Tab; label: string; show: boolean }[] = [
+    { id: 'overview', label: 'Prezentare', show: true },
+    { id: 'casa', label: 'Casa', show: loyalty || gamification },
+    { id: 'quests', label: 'Quest-uri', show: owner && gamification },
+    { id: 'rewards', label: 'Recompense', show: owner && loyalty },
+    { id: 'customers', label: 'Clienți', show: loyalty || gamification },
+  ]
+
   return (
     <main className="page">
       {header}
+      <nav className="tabs">
+        {tabs.filter((t) => t.show).map((t) => (
+          <button key={t.id} className={t.id === tab ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
+      </nav>
+
+      {tab === 'casa' && <CasaPanel loyalty={loyalty} gamification={gamification} />}
+      {tab === 'quests' && <QuestsPanel loyalty={loyalty} />}
+      {tab === 'rewards' && <RewardsPanel />}
+      {tab === 'customers' && <CustomersPanel loyalty={loyalty} gamification={gamification} />}
+      {tab === 'overview' && <>
+      {(loyalty || gamification) && (
+        <section className="panel">
+          <strong>Aplicația clienților</strong>
+          <p className="small">
+            Clienții își fac cont și văd monedele, nivelul și premiile aici:{' '}
+            <a href={appLink} target="_blank" rel="noreferrer">{window.location.origin}{window.location.pathname}{appLink}</a>
+          </p>
+        </section>
+      )}
 
       <section>
         <h2>Module active</h2>
@@ -131,6 +167,7 @@ export default function App() {
           </form>
         )}
       </section>
+      </>}
     </main>
   )
 }

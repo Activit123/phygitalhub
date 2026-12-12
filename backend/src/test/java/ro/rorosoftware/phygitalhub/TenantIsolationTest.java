@@ -1,5 +1,6 @@
 package ro.rorosoftware.phygitalhub;
 
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -157,7 +158,8 @@ class TenantIsolationTest {
         mvc.perform(get("/api/platform/tenants").header("Authorization", bearer(barlogOwner))).andExpect(status().isForbidden());
         mvc.perform(get("/api/platform/tenants").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                // alte clase de test pot crea firme în același context Spring: verificăm doar că ale noastre apar
+                .andExpect(jsonPath("$[*].slug", hasItems("la-barlog", "escape-x")));
     }
 
     @Test
