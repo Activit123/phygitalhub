@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export interface NavItem<T extends string> {
   id: T
@@ -31,19 +31,35 @@ export default function Shell<T extends string>({
   onLogout: () => void
   children: ReactNode
 }) {
+  // Pe telefon meniul se strânge într-un buton ☰.
+  const [open, setOpen] = useState(false)
+  const current = nav.find((n) => n.id === active)
   return (
     <div className="shell">
-      <aside className="side">
+      <aside className={`side ${open ? 'open' : ''}`}>
         <div className="side-brand">
           {logoUrl ? <img src={logoUrl} alt="" /> : <span className="side-mark">{brand.slice(0, 1)}</span>}
           <div>
             <strong>{brand}</strong>
-            <span>{subtitle}</span>
+            <span className="side-sub">{subtitle}</span>
+            <span className="side-current">{current?.label}</span>
           </div>
+          <button className="menu-btn" aria-label="Meniu" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? '✕' : '☰'}
+            {!open && nav.some((n) => n.badge) && <span className="menu-dot" />}
+          </button>
         </div>
         <nav>
           {nav.map((n) => (
-            <button key={n.id} className={n.id === active ? 'active' : ''} onClick={() => onNavigate(n.id)}>
+            <button
+              key={n.id}
+              className={n.id === active ? 'active' : ''}
+              onClick={() => {
+                onNavigate(n.id)
+                setOpen(false)
+                window.scrollTo(0, 0)
+              }}
+            >
               <span className="ico" aria-hidden>{n.icon}</span>
               {n.label}
               {!!n.badge && <span className="nav-badge">{n.badge}</span>}
