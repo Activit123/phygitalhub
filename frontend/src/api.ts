@@ -18,6 +18,7 @@ export interface TenantConfig {
     secondaryColor: string | null
   }
   modules: PlatformModule[]
+  active?: boolean
 }
 
 export type SubscriptionPlan = 'STARTER' | 'PRO' | 'ENTERPRISE'
@@ -117,7 +118,7 @@ export function questRule(q: { criterion: QuestCriterion; target: number; minRon
   const when = q.period === 'WEEKLY' ? ' săptămâna asta' : q.period === 'MONTHLY' ? ' luna asta' : ''
   switch (q.criterion) {
     case 'VISITS':
-      return `Vino de ${q.target} ori${when}`
+      return q.target === 1 ? `Vino o dată${when}` : `Vino de ${q.target} ori${when}`
     case 'SPEND_RON':
       return `Cheltuie ${q.target} lei${when}`
     case 'RECEIPT_MIN_RON':
@@ -249,7 +250,7 @@ async function errorMessage(res: Response): Promise<string> {
   return FRIENDLY[res.status] ?? `${res.status} ${res.statusText}`
 }
 
-async function request<T>(path: string, init: RequestInit = {}, opts: { tenant?: boolean } = {}): Promise<T> {
+async function requestRaw(path: string, init: RequestInit = {}, opts: { tenant?: boolean } = {}): Promise<Response> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   const s = session.get()
   if (s) headers.Authorization = `Bearer ${s.token}`
@@ -260,6 +261,11 @@ async function request<T>(path: string, init: RequestInit = {}, opts: { tenant?:
     if (res.status === 401 && s) session.clear()
     throw new ApiError(res.status, await errorMessage(res))
   }
+  return res
+}
+
+async function request<T>(path: string, init: RequestInit = {}, opts: { tenant?: boolean } = {}): Promise<T> {
+  const res = await requestRaw(path, init, opts)
   return res.json() as Promise<T>
 }
 
@@ -345,4 +351,135 @@ export const staffApi = {
   redemption: (code: string) => request<{ redemption: Redemption; customer: string }>(`/api/staff/redemptions/${enc(code)}`),
   useRedemption: (code: string) =>
     request<{ redemption: Redemption; customer: string }>(`/api/staff/redemptions/${enc(code)}/use`, post()),
+}
+
+// ---- abonamente, setări firmă, echipă, cifre ----
+
+export type TenantStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED'
+
+export const STATUS_LABELS: Record<TenantStatus, string> = {
+  PENDING: 'În configurare',
+  ACTIVE: 'Activă',
+  SUSPENDED: 'Suspendată',
+}
+
+export interface PlanInfo {
+  plan: SubscriptionPlan
+  label: string
+  priceEurPerLocation: number
+  priceFrom: boolean
+  maxLocations: number | null
+  maxStaff: number | null
+  modules: PlatformModule[]
+  features: string[]
+}
+
+export interface PlanRequest {
+  id: string
+  tenantId: string
+  tenantName: string
+  tenantSlug: string | null
+  currentPlan: SubscriptionPlan
+  requestedPlan: SubscriptionPlan
+  requestedModules: PlatformModule[]
+  note: string | null
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+  requestedBy: string | null
+  decisionNote: string | null
+  createdAt: string
+  decidedAt: string | null
+}
+
+export const REQUEST_STATUS_LABELS: Record<PlanRequest['status'], string> = {
+  PENDING: 'În așteptare',
+  APPROVED: 'Aprobată',
+  REJECTED: 'Respinsă',
+  CANCELLED: 'Anulată',
+}
+
+export interface TenantSettings {
+  slug: string
+  name: string
+  status: TenantStatus
+  plan: PlanInfo
+  appName: string | null
+  logoUrl: string | null
+  primaryColor: string | null
+  secondaryColor: string | null
+  coinsPerRon: number
+  modules: PlatformModule[]
+  usage: { locations: number; maxLocations: number | null; staff: number; maxStaff: number | null }
+  pendingRequest: PlanRequest | null
+}
+
+export interface StaffMember {
+  userId: string
+  email: string
+  displayName: string | null
+  role: MembershipRole
+  since: string
+}
+
+export interface TenantStats {
+  customers: number
+  newCustomersThisMonth: number
+  visitsThisMonth: number
+  ronThisMonth: number
+  coinsIssuedThisMonth: number
+  rewardsRedeemedThisMonth: number
+  questsCompletedThisMonth: number
+  activeQuests: number
+  last14Days: { date: string; visits: number; ron: number }[]
+}
+
+export interface TenantOverview {
+  id: string
+  slug: string
+  name: string
+  status: TenantStatus
+  plan: SubscriptionPlan
+  modules: PlatformModule[]
+  customers: number
+  staff: number
+  locations: number
+  primaryColor: string | null
+  pendingRequest: boolean
+  createdAt: string
+}
+
+const put = (body: unknown): RequestInit => ({ method: 'PUT', body: JSON.stringify(body) })
+
+export const plansApi = {
+  all: () => request<PlanInfo[]>('/api/plans', {}, { tenant: false }),
+}
+
+/** Setările firmei (doar patronul), echipa și cifrele. */
+export const tenantApi = {
+  stats: () => request<TenantStats>('/api/tenant/stats'),
+  settings: () => request<TenantSettings>('/api/tenant/settings'),
+  appearance: (body: { appName?: string; logoUrl?: string; primaryColor: string; secondaryColor: string; coinsPerRon?: number }) =>
+    request<TenantSettings>('/api/tenant/appearance', patch(body)),
+  setModules: (modules: PlatformModule[]) => request<TenantSettings>('/api/tenant/modules', put({ modules })),
+  planRequests: () => request<PlanRequest[]>('/api/tenant/plan-requests'),
+  requestPlan: (body: { plan: SubscriptionPlan; modules: PlatformModule[]; note?: string }) =>
+    request<PlanRequest>('/api/tenant/plan-requests', post(body)),
+  cancelRequest: (id: string) => request<PlanRequest>(`/api/tenant/plan-requests/${id}/cancel`, post()),
+  staff: () => request<StaffMember[]>('/api/tenant/staff'),
+  addStaff: (body: { email: string; password?: string; displayName?: string; role: MembershipRole }) =>
+    request<StaffMember>('/api/tenant/staff', post(body)),
+  removeStaff: async (userId: string) => {
+    await requestRaw(`/api/tenant/staff/${userId}`, { method: 'DELETE' })
+  },
+}
+
+export const hubApi = {
+  overview: () => request<TenantOverview[]>('/api/platform/tenants/overview', {}, { tenant: false }),
+  updateTenant: (id: string, body: { name?: string; plan?: SubscriptionPlan; status?: TenantStatus; modules?: PlatformModule[] }) =>
+    request<Tenant>(`/api/platform/tenants/${id}`, patch(body), { tenant: false }),
+  planRequests: (pending: boolean) =>
+    request<PlanRequest[]>(`/api/platform/plan-requests?pending=${pending}`, {}, { tenant: false }),
+  approve: (id: string, note?: string) =>
+    request<PlanRequest>(`/api/platform/plan-requests/${id}/approve`, post({ note }), { tenant: false }),
+  reject: (id: string, note?: string) =>
+    request<PlanRequest>(`/api/platform/plan-requests/${id}/reject`, post({ note }), { tenant: false }),
 }

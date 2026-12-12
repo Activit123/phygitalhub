@@ -39,8 +39,12 @@ public class TenantResolverFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.startsWith("/api/") || path.startsWith("/api/platform/") || path.startsWith("/api/auth/");
+        return !path.startsWith("/api/") || path.startsWith("/api/platform/") || path.startsWith("/api/auth/")
+                || path.equals("/api/plans");
     }
+
+    private static final java.util.Set<String> ALLOWED_WHEN_INACTIVE =
+            java.util.Set.of("/api/tenant/config", "/api/tenant/settings", "/api/me");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -50,9 +54,15 @@ public class TenantResolverFilter extends OncePerRequestFilter {
             reject(response, HttpStatus.BAD_REQUEST, "Lipsește tenantul (header " + TENANT_HEADER + " sau subdomeniu)");
             return;
         }
-        Optional<Tenant> tenant = tenants.findBySlug(slug.get()).filter(Tenant::isActive);
+        Optional<Tenant> tenant = tenants.findBySlug(slug.get());
         if (tenant.isEmpty()) {
             reject(response, HttpStatus.NOT_FOUND, "Tenant necunoscut sau inactiv");
+            return;
+        }
+        if (!tenant.get().isActive() && !ALLOWED_WHEN_INACTIVE.contains(request.getRequestURI())
+                && !request.getRequestURI().startsWith("/api/tenant/plan-requests")) {
+            // O firmă suspendată își poate vedea doar starea și abonamentul (ca să ceară reactivarea).
+            reject(response, HttpStatus.FORBIDDEN, "Firma este suspendată");
             return;
         }
         TenantContext.set(tenant.get().getId());

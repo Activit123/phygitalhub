@@ -10,5 +10,7 @@ public interface RewardRedemptionRepository extends JpaRepository<RewardRedempti
 
     Optional<RewardRedemption> findByCode(String code);
 
+    long countByCreatedAtGreaterThanEqual(java.time.Instant since);
+
     List<RewardRedemption> findTop20ByUserIdOrderByCreatedAtDesc(UUID userId);
 }

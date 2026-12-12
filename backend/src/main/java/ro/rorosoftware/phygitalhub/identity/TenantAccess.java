@@ -26,11 +26,19 @@ public class TenantAccess {
         this.tenants = tenants;
     }
 
-    /** Modulul e activ pentru firma curentă (un modul neplătit e blocat și pe server, nu doar ascuns). */
+    /**
+     * Modulul e activ pentru firma curentă (un modul neplătit e blocat și pe server, nu doar ascuns).
+     * O firmă suspendată nu are niciun modul activ.
+     */
     @Transactional(readOnly = true)
     public boolean moduleEnabled(String module) {
         PlatformModule m = PlatformModule.valueOf(module);
-        return TenantContext.get().flatMap(tenants::findById).map(t -> t.hasModule(m)).orElse(false);
+        return TenantContext.get().flatMap(tenants::findById).map(t -> t.isActive() && t.hasModule(m)).orElse(false);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean tenantActive() {
+        return TenantContext.get().flatMap(tenants::findById).map(t -> t.isActive()).orElse(false);
     }
 
     @Transactional(readOnly = true)

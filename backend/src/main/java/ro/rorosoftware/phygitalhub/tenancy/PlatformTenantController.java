@@ -23,7 +23,11 @@ public class PlatformTenantController {
     private final TenantService service;
     private final TenantOnboarding onboarding;
 
-    public PlatformTenantController(TenantService service, TenantOnboarding onboarding) {
+    private final ro.rorosoftware.phygitalhub.subscription.PlatformAdminService admin;
+
+    public PlatformTenantController(TenantService service, TenantOnboarding onboarding,
+                                    ro.rorosoftware.phygitalhub.subscription.PlatformAdminService admin) {
+        this.admin = admin;
         this.service = service;
         this.onboarding = onboarding;
     }
@@ -37,5 +41,21 @@ public class PlatformTenantController {
     @GetMapping
     public List<TenantResponse> list() {
         return service.findAll().stream().map(TenantResponse::from).toList();
+    }
+
+    public record UpdateTenantRequest(@jakarta.validation.constraints.Size(max = 200) String name, SubscriptionPlan plan,
+                                      TenantStatus status, java.util.Set<PlatformModule> modules) {
+    }
+
+    /** Hub: firmele cu cifrele lor (clienți, personal, locații) și dacă au cereri în așteptare. */
+    @GetMapping("/overview")
+    public List<ro.rorosoftware.phygitalhub.subscription.PlatformAdminService.TenantOverview> overview() {
+        return admin.overview();
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}")
+    public TenantResponse update(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id,
+                                 @Valid @RequestBody UpdateTenantRequest r) {
+        return TenantResponse.from(admin.update(id, r.name(), r.plan(), r.status(), r.modules()));
     }
 }

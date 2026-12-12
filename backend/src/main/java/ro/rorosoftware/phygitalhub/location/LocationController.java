@@ -38,8 +38,12 @@ public class LocationController {
 
     private final LocationRepository locations;
 
-    public LocationController(LocationRepository locations) {
+    private final ro.rorosoftware.phygitalhub.subscription.TenantSettingsService settings;
+
+    public LocationController(LocationRepository locations,
+                              ro.rorosoftware.phygitalhub.subscription.TenantSettingsService settings) {
         this.locations = locations;
+        this.settings = settings;
     }
 
     @GetMapping
@@ -54,6 +58,7 @@ public class LocationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public LocationResponse create(@Valid @RequestBody CreateLocationRequest request) {
+        settings.checkLocationLimit();
         return LocationResponse.from(locations.save(new Location(request.name(), request.address())));
     }
 }

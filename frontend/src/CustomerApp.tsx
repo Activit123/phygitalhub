@@ -69,6 +69,16 @@ export default function CustomerApp() {
   const loyalty = config.modules.includes('LOYALTY')
   const gamification = config.modules.includes('GAMIFICATION')
 
+  if (config.active === false)
+    return (
+      <div className="phone">
+        <div className="hero">
+          <h1>{appName}</h1>
+          <p>Aplicația e momentan indisponibilă. Monedele și nivelul tău rămân salvate.</p>
+        </div>
+      </div>
+    )
+
   if (!loggedIn) return <Welcome config={config} appName={appName} onDone={() => setLoggedIn(true)} />
 
   function logout() {
@@ -152,7 +162,7 @@ function Welcome({ config, appName, onDone }: { config: TenantConfig; appName: s
   }
 
   return (
-    <div className="phone">
+    <div className="phone welcome">
       <div className="hero">
         {config.branding.logoUrl && <img src={config.branding.logoUrl} alt="" className="hero-logo" />}
         <h1>{appName}</h1>
@@ -160,8 +170,15 @@ function Welcome({ config, appName, onDone }: { config: TenantConfig; appName: s
           {config.modules.includes('LOYALTY') && 'Strângi monede la fiecare vizită și le schimbi pe premii. '}
           {config.modules.includes('GAMIFICATION') && 'Urci în nivel, termini quest-uri și intri în clasament.'}
         </p>
+        <ul className="perks">
+          {config.modules.includes('LOYALTY') && <li>🪙 Monede la fiecare bon</li>}
+          {config.modules.includes('LOYALTY') && <li>🎁 Premii pe care le alegi tu</li>}
+          {config.modules.includes('GAMIFICATION') && <li>★ Quest-uri și niveluri</li>}
+          {config.modules.includes('GAMIFICATION') && <li>🏆 Clasamentul lunii</li>}
+        </ul>
       </div>
-      <div className="pad">
+      <div className="pad welcome-form">
+        <h2 className="welcome-title">{mode === 'register' ? 'Intră în club' : 'Bine ai revenit'}</h2>
         <div className="seg">
           <button className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>Cont nou</button>
           <button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Am cont</button>
@@ -213,7 +230,8 @@ function Home({ me, loyalty, gamification, goto }: { me: MemberProfile; loyalty:
   const open = quests.filter((q) => !q.completed).slice(0, 2)
 
   return (
-    <>
+    <div className="home-grid">
+      <div className="home-main">
       <h2 className="hello">Salut, {me.displayName}!</h2>
       {gamification && <LevelBar me={me} />}
       {loyalty && (
@@ -222,14 +240,6 @@ function Home({ me, loyalty, gamification, goto }: { me: MemberProfile; loyalty:
           <span className="muted small">monede · vezi premiile →</span>
         </div>
       )}
-      <div className="card member-card">
-        <Qr value={me.memberCode} size={150} />
-        <div>
-          <p className="muted small">Cardul tău de membru</p>
-          <p className="code">{me.memberCode}</p>
-          <p className="muted small">Arată-l la casă ca să primești monede și progres la quest-uri.</p>
-        </div>
-      </div>
       {open.length > 0 && (
         <>
           <h3>Quest-uri în curs</h3>
@@ -237,7 +247,18 @@ function Home({ me, loyalty, gamification, goto }: { me: MemberProfile; loyalty:
           <button className="link" onClick={() => goto('quests')}>Toate quest-urile →</button>
         </>
       )}
-    </>
+      </div>
+      <div className="home-side">
+        <div className="card member-card">
+          <Qr value={me.memberCode} size={150} />
+          <div>
+            <p className="muted small">Cardul tău de membru</p>
+            <p className="code">{me.memberCode}</p>
+            <p className="muted small">Arată-l la casă ca să primești monede și progres la quest-uri.</p>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -269,7 +290,9 @@ function Quests() {
       <h2>Quest-uri</h2>
       <p className="muted small">Progresul se adaugă la casă, când arăți cardul de membru. Cele săptămânale și lunare o iau de la capăt în fiecare perioadă.</p>
       {quests.length === 0 && <p className="muted">Firma nu are încă quest-uri.</p>}
-      {[...quests].sort((a, b) => Number(a.completed) - Number(b.completed)).map((q) => <QuestCard key={q.id} q={q} />)}
+      <div className="card-grid">
+        {[...quests].sort((a, b) => Number(a.completed) - Number(b.completed)).map((q) => <QuestCard key={q.id} q={q} />)}
+      </div>
     </>
   )
 }
@@ -326,15 +349,18 @@ function Rewards({ coins, onChange }: { coins: number; onChange: () => void }) {
       <p className="muted small">Ai {coins} monede.</p>
       {error && <p className="error">{error}</p>}
       {rewards?.length === 0 && <p className="muted">Firma nu are încă premii.</p>}
-      {rewards?.map((r) => (
-        <div key={r.id} className="card reward">
-          <div>
-            <strong>{r.name}</strong>
-            {r.description && <p className="muted small">{r.description}</p>}
+      <div className="card-grid">
+        {rewards?.map((r) => (
+          <div key={r.id} className="card reward">
+            <div>
+              <strong>{r.name}</strong>
+              {r.description && <p className="muted small">{r.description}</p>}
+              {coins < r.cost && <p className="muted small">Îți mai trebuie {r.cost - coins} monede</p>}
+            </div>
+            <button className="btn small-btn" disabled={coins < r.cost} onClick={() => redeem(r)}>🪙 {r.cost}</button>
           </div>
-          <button className="btn small-btn" disabled={coins < r.cost} onClick={() => redeem(r)}>🪙 {r.cost}</button>
-        </div>
-      ))}
+        ))}
+      </div>
       {unused.length > 0 && (
         <>
           <h3>De folosit</h3>

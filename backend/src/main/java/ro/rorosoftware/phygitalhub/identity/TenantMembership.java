@@ -88,4 +88,8 @@ public class TenantMembership {
         return xp;
     }
 
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

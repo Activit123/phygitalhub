@@ -9,5 +9,7 @@ public interface QuestRepository extends JpaRepository<Quest, UUID> {
 
     List<Quest> findByActiveTrueOrderByCreatedAtAsc();
 
+    long countByActiveTrue();
+
     List<Quest> findAllByOrderByCreatedAtDesc();
 }

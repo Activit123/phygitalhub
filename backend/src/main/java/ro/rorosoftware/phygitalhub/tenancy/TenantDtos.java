@@ -53,7 +53,7 @@ public final class TenantDtos {
     /** Vederea internă (echipa platformei). */
     public record TenantResponse(UUID id, String slug, String name, TenantStatus status, SubscriptionPlan plan,
                                  BrandingResponse branding, Set<PlatformModule> modules) {
-        static TenantResponse from(Tenant t) {
+        public static TenantResponse from(Tenant t) {
             return new TenantResponse(t.getId(), t.getSlug(), t.getName(), t.getStatus(), t.getPlan(),
                     BrandingResponse.from(t.getBranding()), t.getModules());
         }
@@ -61,10 +61,10 @@ public final class TenantDtos {
 
     /** Ce citește public aplicația white-label la pornire: fără id-uri interne sau plan. */
     public record TenantConfigResponse(String slug, String name, BrandingResponse branding,
-                                       Set<PlatformModule> modules) {
+                                       Set<PlatformModule> modules, boolean active) {
         static TenantConfigResponse from(Tenant t) {
             return new TenantConfigResponse(t.getSlug(), t.getName(), BrandingResponse.from(t.getBranding()),
-                    t.getModules());
+                    t.isActive() ? t.getModules() : Set.of(), t.isActive());
         }
     }
 }
