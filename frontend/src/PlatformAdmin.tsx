@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Login from './Login'
 import {
   ALL_MODULES,
   MODULE_LABELS,
   platformApi,
+  session,
   type PlatformModule,
   type SubscriptionPlan,
   type Tenant,
 } from './api'
-
-const KEY_STORAGE = 'phygitalhub.platformKey'
 
 /** "La Bârlog Cafe" -> "la-barlog-cafe" */
 export function slugify(name: string): string {
@@ -30,17 +30,16 @@ const emptyForm = {
   primaryColor: '#3b5bdb',
   secondaryColor: '#f08c00',
   modules: ['LOYALTY', 'GAMIFICATION'] as PlatformModule[],
+  ownerEmail: '',
+  ownerPassword: '',
 }
 
 /**
  * Administrarea platformei (echipa PhygitalHub): lista firmelor client și crearea uneia noi.
- * Protejată temporar cu cheia de platformă, până la autentificare.
+ * Accesibilă doar administratorilor de platformă.
  */
 export default function PlatformAdmin() {
-  const [key, setKey] = useState(
-    () => sessionStorage.getItem(KEY_STORAGE) ?? (import.meta.env.DEV ? import.meta.env.VITE_DEV_PLATFORM_KEY ?? '' : ''),
-  )
-  const [keyInput, setKeyInput] = useState(key)
+  const [loggedIn, setLoggedIn] = useState(() => session.get() !== null)
   const [tenants, setTenants] = useState<Tenant[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
@@ -48,19 +47,25 @@ export default function PlatformAdmin() {
   const [created, setCreated] = useState<Tenant | null>(null)
 
   useEffect(() => {
-    if (!key) return
+    if (!loggedIn) return
     platformApi
-      .tenants(key)
+      .tenants()
       .then((list) => {
         setTenants(list.sort((a, b) => a.name.localeCompare(b.name)))
         setError(null)
-        sessionStorage.setItem(KEY_STORAGE, key)
       })
       .catch((e: Error) => {
         setTenants(null)
-        setError(e.message)
+        if (!session.get()) setLoggedIn(false)
+        else setError(e.message)
       })
-  }, [key])
+  }, [loggedIn])
+
+  function logout() {
+    session.clear()
+    setTenants(null)
+    setLoggedIn(false)
+  }
 
   function toggleModule(m: PlatformModule) {
     setForm((f) => ({
@@ -74,7 +79,7 @@ export default function PlatformAdmin() {
     setSaving(true)
     setError(null)
     try {
-      const tenant = await platformApi.createTenant(key, {
+      const tenant = await platformApi.createTenant({
         name: form.name.trim(),
         slug: form.slug,
         plan: form.plan,
@@ -85,6 +90,7 @@ export default function PlatformAdmin() {
           secondaryColor: form.secondaryColor,
         },
         modules: form.modules,
+        owner: { email: form.ownerEmail.trim(), password: form.ownerPassword || undefined },
       })
       setTenants((prev) => [...(prev ?? []), tenant].sort((a, b) => a.name.localeCompare(b.name)))
       setCreated(tenant)
@@ -96,29 +102,15 @@ export default function PlatformAdmin() {
     }
   }
 
-  if (!key || (!tenants && error)) {
+  if (!loggedIn) return <Login title="Administrare PhygitalHub" subtitle="Doar pentru echipa platformei" onLoggedIn={() => setLoggedIn(true)} />
+  if (!tenants && error)
     return (
       <main className="page">
         <h1>Administrare PhygitalHub</h1>
-        <form
-          className="form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setKey(keyInput.trim())
-          }}
-        >
-          <input
-            type="password"
-            placeholder="Cheia de platformă"
-            value={keyInput}
-            onChange={(e) => setKeyInput(e.target.value)}
-          />
-          <button type="submit">Intră</button>
-        </form>
-        {error && <p className="error">{error}</p>}
+        <p className="error">{error === 'Nu ai acces la această acțiune' ? 'Contul tău nu este administrator de platformă.' : error}</p>
+        <button className="link" onClick={logout}>Ieșire</button>
       </main>
     )
-  }
 
   if (!tenants) return <main className="page"><p>Se încarcă...</p></main>
 
@@ -128,6 +120,10 @@ export default function PlatformAdmin() {
         <div>
           <h1>Administrare PhygitalHub</h1>
           <p className="muted">{tenants.length} firme client</p>
+        </div>
+        <div className="header-right">
+          <span className="muted small">{session.get()?.user.email}</span>
+          <button className="link" onClick={logout}>Ieșire</button>
         </div>
       </header>
 
@@ -152,7 +148,8 @@ export default function PlatformAdmin() {
         <h2>Firmă nouă</h2>
         {created && (
           <p className="success">
-            Am creat <strong>{created.name}</strong>. <a href={`?tenant=${created.slug}`}>Deschide dashboard-ul ei</a>
+            Am creat <strong>{created.name}</strong>. Administratorul se poate autentifica pe{' '}
+            <a href={`?tenant=${created.slug}`}>dashboard-ul firmei</a>.
           </p>
         )}
         <form onSubmit={createTenant} className="tenant-form">
@@ -200,6 +197,24 @@ export default function PlatformAdmin() {
               <input type="color" value={form.secondaryColor} onChange={(e) => setForm((f) => ({ ...f, secondaryColor: e.target.value }))} />
             </label>
           </div>
+          <fieldset className="owner">
+            <legend>Administratorul firmei</legend>
+            <label>
+              Email
+              <input type="email" required value={form.ownerEmail} onChange={(e) => setForm((f) => ({ ...f, ownerEmail: e.target.value }))} />
+            </label>
+            <label>
+              Parolă inițială
+              <input
+                type="password"
+                minLength={8}
+                autoComplete="new-password"
+                value={form.ownerPassword}
+                onChange={(e) => setForm((f) => ({ ...f, ownerPassword: e.target.value }))}
+              />
+              <span className="muted small">Minim 8 caractere. Lasă gol dacă emailul are deja cont.</span>
+            </label>
+          </fieldset>
           <fieldset>
             <legend>Module</legend>
             {ALL_MODULES.map((m) => (

@@ -44,6 +44,7 @@ Documentul descrie arhitectura de pornire și deciziile luate. Se actualizează 
 - Spring Boot 4.2, Java 21, PostgreSQL, Flyway, Hibernate 7.
 - Pachete:
   - `tenancy`: entitatea `Tenant` (slug, nume, status, plan, branding, module), rezolvarea tenantului, endpoint-urile platformei.
+  - `identity`: conturi, roluri per firmă, login (JWT), securitate.
   - `location`: locațiile unui tenant, primul exemplu de entitate izolată pe tenant.
   - `config`: CORS.
 
@@ -83,38 +84,52 @@ De ce această strategie și nu o schemă sau o bază per tenant: e cea mai ieft
 locații mici, migrațiile Flyway rulează o singură dată, iar rapoartele de platformă sunt simple. Pentru un client
 mare care cere izolare fizică se poate adăuga ulterior o bază dedicată.
 
-**Plasă de siguranță planificată:** Row-Level Security în PostgreSQL (`SET app.tenant_id` per tranzacție + politici
-pe fiecare tabel), ca o greșeală în cod (ex. SQL nativ) să nu poată scurge date între tenanți.
+**Plasă de siguranță: Row-Level Security în PostgreSQL.** `TenantAwareDataSource` setează `app.tenant_id` pe fiecare
+conexiune, iar politicile din `db/migration-postgresql` permit doar rândurile firmei curente. Chiar și un SQL nativ
+scris greșit nu vede și nu poate scrie datele altei firme. Condiție: aplicația se conectează cu un utilizator care nu e
+superuser (vezi [deploy.md](deploy.md)); altfel la pornire apare un avertisment.
 
 ### Reguli pentru orice entitate nouă
 
 - tabelul are `tenant_id UUID NOT NULL REFERENCES tenants(id)` și un index pe el;
+- o migrație în `db/migration-postgresql` îi activează Row-Level Security cu aceeași politică `tenant_isolation`;
 - entitatea are un câmp `@TenantId`;
 - interogările native (`nativeQuery = true`) filtrează explicit după tenant, fiindcă `@TenantId` nu se aplică lor;
 - unicitatea e per tenant (ex. `UNIQUE (tenant_id, code)`), nu globală.
 
-## Securitate (stadiul actual)
+## Autentificare și roluri
 
-- `/api/platform/**` e protejat temporar cu `X-Platform-Key` (`PHYGITALHUB_PLATFORM_KEY`); fără cheie configurată e închis.
-- **Nu există încă autentificare de utilizatori.** Endpoint-urile tenantului (ex. crearea de locații) sunt deschise.
-  Nu se deployează public până la PR-ul de autentificare.
-- Secretele vin doar din variabile de mediu; `.env` e în `.gitignore`.
+- **Conturi globale** (`users`): un email = un cont. Parolele sunt stocate cu BCrypt.
+- **Roluri per firmă** (`tenant_memberships`, izolat pe tenant): `OWNER` (administratorul firmei), `STAFF` (personal), `CUSTOMER` (client final). Același cont poate fi client la mai multe firme.
+- **Administrator de platformă** (`users.platform_admin`): echipa PhygitalHub; are acces la `/api/platform/**` și acces de `OWNER` la orice firmă (suport). Primul se creează la pornire din `PHYGITALHUB_ADMIN_EMAIL` / `PHYGITALHUB_ADMIN_PASSWORD`.
+- **Token**: `POST /api/auth/login` întoarce un JWT (HS256, `PHYGITALHUB_JWT_SECRET`, valabil 12 ore) care spune doar cine e utilizatorul. Rolul în firma curentă se verifică la fiecare cerere în baza de date, deci retragerea accesului are efect imediat.
+- **Înregistrare client**: `POST /api/register` în contextul unei firme creează contul și rolul `CUSTOMER`.
+- **Firmă nouă**: administratorul de platformă o creează împreună cu administratorul ei (`owner`: email + parolă inițială).
+
+| Endpoint | Cine are acces |
+|---|---|
+| `POST /api/auth/login`, `POST /api/register`, `GET /api/tenant/config` | public |
+| `GET /api/me` | orice utilizator autentificat |
+| `GET /api/locations` | orice membru al firmei |
+| `POST /api/locations` | `OWNER` |
+| `/api/platform/**` | administrator de platformă |
+
+Urmează: invitații prin email în locul parolei inițiale, resetare parolă, login cu Google, limitarea încercărilor de login.
 
 ## Roadmap
 
-1. **Identitate și roluri:** utilizatori de platformă, administratori/personal de tenant, clienți finali (JWT; un
-   utilizator poate fi client la mai mulți tenanți). Login Google ca în Barlog.
-2. **Row-Level Security** în PostgreSQL.
+1. ~~**Identitate și roluri**~~ (făcut, vezi mai sus). Rămân: invitații, resetare parolă, login Google.
+2. ~~**Row-Level Security**~~ (făcut).
 3. **Modul loyalty:** portofel (monede), tranzacții, recompense, scanare QR la casă.
 4. **Modul gamification:** XP, niveluri, quest-uri, insigne, clasamente, turnee, ghilde.
 5. **Catalog și comenzi:** meniu, inventar de jocuri.
 6. **Aplicația white-label** pentru clientul final.
 7. **IoT:** broker MQTT, edge node, mese smart, lockere.
 8. **AI:** colectarea telemetriei, apoi serviciul de recomandări în Python.
-9. **Deploy:** imagine Docker, mediu de staging, CI.
+9. ~~**Deploy de test și CI**~~ (pregătit: `backend/Dockerfile`, `netlify.toml`, [deploy.md](deploy.md), GitHub Actions).
 
 ## Decizii deschise
 
 - **Aplicația clientului final:** PDF-ul propune Flutter. Alternativa este o PWA React care împarte codul cu dashboard-ul.
-- **Cloud:** PDF-ul menționează AWS sau Azure; Barlog rulează azi pe Railway + Netlify.
+- **Cloud:** decis Railway + Netlify pentru test și pilotul timpuriu; AWS/Azure se reevaluează în Etapa 2.
 - **Broker MQTT** și găzduirea serviciului AI.

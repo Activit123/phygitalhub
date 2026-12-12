@@ -11,9 +11,14 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+    # Migrațiile comune + cele specifice bazei (ex. Row-Level Security doar pe PostgreSQL).
+    locations: classpath:db/migration,classpath:db/migration-{vendor}
 
 server:
   port: ${PORT:8080}
+  error:
+    # Motivele din ResponseStatusException (ex. „Email sau parolă greșită”) ajung la client; fără stack trace.
+    include-message: always
 
 management:
   endpoints:
@@ -22,9 +27,18 @@ management:
         include: health
 
 phygitalhub:
+  # Row-Level Security: la fiecare conexiune se setează app.tenant_id pentru politicile din PostgreSQL.
+  rls:
+    enabled: ${PHYGITALHUB_RLS_ENABLED:true}
   # Domeniul de bază pentru subdomeniile tenanților: <slug>.<base-domain>. Gol = doar header X-Tenant.
   base-domain: ${PHYGITALHUB_BASE_DOMAIN:}
-  # Cheia pentru /api/platform/**. Goală = endpoint-urile platformei sunt închise.
-  platform-key: ${PHYGITALHUB_PLATFORM_KEY:}
+  jwt:
+    # Minim 32 de caractere. Gol = cheie temporară (sesiunile expiră la repornire); obligatoriu în producție.
+    secret: ${PHYGITALHUB_JWT_SECRET:}
+    ttl: ${PHYGITALHUB_JWT_TTL:PT12H}
+  # Primul administrator de platformă, creat la pornire dacă nu există (parola: minim 12 caractere).
+  admin:
+    email: ${PHYGITALHUB_ADMIN_EMAIL:}
+    password: ${PHYGITALHUB_ADMIN_PASSWORD:}
   # Originea dashboard-ului (CORS), ex. http://localhost:5173
   cors-origins: ${PHYGITALHUB_CORS_ORIGINS:http://localhost:5173}

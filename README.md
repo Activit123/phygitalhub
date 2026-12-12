@@ -46,8 +46,8 @@ Acum există fundația multi-tenant:
 - `frontend/`: dashboard B2B (Vite + React + TypeScript) care aplică branding-ul tenantului și gestionează locațiile.
 - `docs/architecture.md`: arhitectura și deciziile luate.
 
-Urmează: autentificare (utilizatori ai platformei, administratori de tenant, clienți finali), apoi modulele
-de loialitate și gamificare. Vezi [Roadmap](docs/architecture.md#roadmap).
+Autentificarea există: administratori de platformă, administratori și personal de firmă, clienți finali.
+Urmează Row-Level Security, deploy de test, apoi modulele de loialitate și gamificare. Vezi [Roadmap](docs/architecture.md#roadmap).
 
 ## Pornire locală
 
@@ -59,20 +59,19 @@ docker compose up -d
 
 # 2. Backend (http://localhost:8080)
 cd backend
-PHYGITALHUB_PLATFORM_KEY=cheie-locala mvn spring-boot:run
+PHYGITALHUB_ADMIN_EMAIL=admin@local.test PHYGITALHUB_ADMIN_PASSWORD=parola-admin-locala \
+  mvn spring-boot:run
 
-# 3. Creează un tenant de test
-curl -X POST localhost:8080/api/platform/tenants \
-  -H 'X-Platform-Key: cheie-locala' -H 'Content-Type: application/json' \
-  -d '{"slug":"la-barlog","name":"La Bârlog","plan":"PRO","modules":["LOYALTY","GAMIFICATION"]}'
-
-# 4. Dashboard (http://localhost:5173)
+# 3. Dashboard (http://localhost:5173)
 cd ../frontend
 cp .env.example .env
 npm install
 npm run dev
 # Schimbi firma din URL: http://localhost:5173/?tenant=escape-x
-# Administrarea platformei (listă firme, firmă nouă): http://localhost:5173/?platform
+# Administrarea platformei: http://localhost:5173/?platform
+# (te autentifici cu adminul de mai sus și creezi o firmă împreună cu administratorul ei)
 ```
 
-Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL).
+Deploy de test pe Railway + Netlify: vezi [docs/deploy.md](docs/deploy.md).
+
+Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL; testul de Row-Level Security rulează pe PostgreSQL real când există Docker, ex. în CI).

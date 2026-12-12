@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Locațiile tenantului curent. Nu filtrează nimic manual după tenant: Hibernate o face prin
- * {@code @TenantId}. TODO: doar administratorii tenantului vor putea crea locații (PR-ul de autentificare).
+ * {@code @TenantId}. Le vede orice membru al firmei; le creează doar administratorul ei.
  */
 @RestController
 @RequestMapping("/api/locations")
@@ -42,12 +43,14 @@ public class LocationController {
     }
 
     @GetMapping
+    @PreAuthorize("@tenantAccess.isMember()")
     @Transactional(readOnly = true)
     public List<LocationResponse> list() {
         return locations.findAll(Sort.by("name")).stream().map(LocationResponse::from).toList();
     }
 
     @PostMapping
+    @PreAuthorize("@tenantAccess.hasRole('OWNER')")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public LocationResponse create(@Valid @RequestBody CreateLocationRequest request) {
