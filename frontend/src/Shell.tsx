@@ -95,7 +95,9 @@ export function Bars({ data, label }: { data: { key: string; value: number; titl
       {data.map((d) => (
         <div key={d.key} className="bar-col" title={d.title}>
           <span className="bar-val">{d.value || ''}</span>
-          <div className="bar-fill" style={{ height: `${(d.value / max) * 100}%` }} />
+          <div className="bar-track">
+            <div className="bar-fill" style={{ height: `${(d.value / max) * 100}%` }} />
+          </div>
           <span className="bar-key">{d.key}</span>
         </div>
       ))}

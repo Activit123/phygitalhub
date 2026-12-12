@@ -288,3 +288,6 @@ h3 { font-size: 1rem; margin: 22px 0 8px; }
 .welcome-title { margin: 0 0 14px; }
 @media (max-width: 899px) { .perks { display: none; } .welcome-title { display: none; } }
 @media (max-width: 800px) { .shell { grid-template-rows: auto 1fr; } }
+/* bara se raportează la propria pistă, nu la coloana cu etichete (altfel valorile mari se turtesc) */
+.bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.bar-col { justify-content: flex-end; }
