@@ -39,11 +39,12 @@ public class TenantResolverFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.startsWith("/api/") || path.startsWith("/api/platform/") || path.startsWith("/api/auth/");
+        return !path.startsWith("/api/") || path.startsWith("/api/platform/") || path.startsWith("/api/auth/")
+                || path.equals("/api/plans");
     }
 
     private static final java.util.Set<String> ALLOWED_WHEN_INACTIVE =
-            java.util.Set.of("/api/tenant/config", "/api/tenant/settings", "/api/me", "/api/plans");
+            java.util.Set.of("/api/tenant/config", "/api/tenant/settings", "/api/me");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

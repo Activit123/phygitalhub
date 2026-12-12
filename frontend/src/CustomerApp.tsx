@@ -69,6 +69,16 @@ export default function CustomerApp() {
   const loyalty = config.modules.includes('LOYALTY')
   const gamification = config.modules.includes('GAMIFICATION')
 
+  if (config.active === false)
+    return (
+      <div className="phone">
+        <div className="hero">
+          <h1>{appName}</h1>
+          <p>Aplicația e momentan indisponibilă. Monedele și nivelul tău rămân salvate.</p>
+        </div>
+      </div>
+    )
+
   if (!loggedIn) return <Welcome config={config} appName={appName} onDone={() => setLoggedIn(true)} />
 
   function logout() {

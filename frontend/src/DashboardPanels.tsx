@@ -109,7 +109,7 @@ export function CasaPanel({ loyalty, gamification }: { loyalty: boolean; gamific
 
   return (
     <section>
-      <h2>Casa</h2>
+      <h1 className="page-title">Casa</h1>
       <p className="muted small">Clientul îți arată codul de membru din aplicație (sub codul QR).</p>
       <form onSubmit={find} className="form">
         <input placeholder="Cod de membru, ex. K7M2QX9A" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
@@ -217,7 +217,7 @@ export function QuestsPanel({ loyalty }: { loyalty: boolean }) {
 
   return (
     <section>
-      <h2>Quest-uri</h2>
+      <h1 className="page-title">Quest-uri</h1>
       <p className="muted small">Provocări pe care clienții le termină în timp. Personalul adaugă progresul de la casă.</p>
       <ul className="list">
         {items.map((q) => (
@@ -295,7 +295,7 @@ export function RewardsPanel() {
 
   return (
     <section>
-      <h2>Recompense</h2>
+      <h1 className="page-title">Recompense</h1>
       <p className="muted small">Ce pot lua clienții pe monede. Clientul primește un cod pe care îl validezi la casă.</p>
       <ul className="list">
         {items.map((r) => (
@@ -325,7 +325,7 @@ export function CustomersPanel({ loyalty, gamification }: { loyalty: boolean; ga
   }, [])
   return (
     <section>
-      <h2>Clienți</h2>
+      <h1 className="page-title">Clienți</h1>
       {error && <p className="error">{error}</p>}
       <table className="table">
         <thead>
