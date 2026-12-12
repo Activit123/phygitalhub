@@ -50,6 +50,21 @@ export interface Tenant extends TenantConfig {
   plan: SubscriptionPlan
 }
 
+export type MembershipRole = 'OWNER' | 'STAFF' | 'CUSTOMER'
+
+export interface User {
+  id: string
+  email: string
+  displayName: string | null
+  platformAdmin: boolean
+}
+
+export interface Session {
+  token: string
+  expiresAt: string
+  user: User
+}
+
 export interface CreateTenantRequest {
   slug: string
   name: string
@@ -61,6 +76,7 @@ export interface CreateTenantRequest {
     secondaryColor?: string
   }
   modules: PlatformModule[]
+  owner?: { email: string; password?: string; displayName?: string }
 }
 
 export interface Location {
@@ -71,16 +87,36 @@ export interface Location {
 }
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
+const SESSION_KEY = 'phygitalhub.session'
+
+/** Sesiunea (token-ul) e ținută în localStorage. */
+export const session = {
+  get(): Session | null {
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const s = JSON.parse(raw) as Session
+    if (new Date(s.expiresAt).getTime() <= Date.now()) {
+      localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return s
+  },
+  set(s: Session) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(s))
+  },
+  clear() {
+    localStorage.removeItem(SESSION_KEY)
+  },
+}
 
 /**
  * În producție tenantul vine din subdomeniu (backend-ul îl citește din Host).
  * În dezvoltare (localhost) îl trimitem explicit în headerul X-Tenant:
  * din `?tenant=<slug>` în URL, altfel din VITE_DEV_TENANT.
  */
-function tenantHeaders(): Record<string, string> {
+export function devTenant(): string | null {
   const fromUrl = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('tenant') : null
-  const devTenant = fromUrl || import.meta.env.VITE_DEV_TENANT
-  return devTenant ? { 'X-Tenant': devTenant } : {}
+  return fromUrl || import.meta.env.VITE_DEV_TENANT || null
 }
 
 export class ApiError extends Error {
@@ -92,48 +128,57 @@ export class ApiError extends Error {
   }
 }
 
+const FRIENDLY: Record<number, string> = {
+  401: 'Trebuie să te autentifici',
+  403: 'Nu ai acces la această acțiune',
+  409: 'Există deja (adresă sau email folosit)',
+}
+
 async function errorMessage(res: Response): Promise<string> {
   try {
     const body = await res.json()
-    return body.error || body.detail || body.message || `${res.status} ${res.statusText}`
+    // Erorile Spring au `message`; filtrul de tenant răspunde doar cu `error`.
+    if (typeof body.message === 'string' && body.message) return body.message
+    if (body.status === undefined && typeof body.error === 'string') return body.error
   } catch {
-    return `${res.status} ${res.statusText}`
+    // corp gol sau ne-JSON
   }
+  return FRIENDLY[res.status] ?? `${res.status} ${res.statusText}`
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...tenantHeaders(), ...init.headers },
-  })
+async function request<T>(path: string, init: RequestInit = {}, opts: { tenant?: boolean } = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const s = session.get()
+  if (s) headers.Authorization = `Bearer ${s.token}`
+  const tenant = opts.tenant !== false ? devTenant() : null
+  if (tenant) headers['X-Tenant'] = tenant
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers: { ...headers, ...init.headers } })
   if (!res.ok) {
+    if (res.status === 401 && s) session.clear()
     throw new ApiError(res.status, await errorMessage(res))
   }
   return res.json() as Promise<T>
 }
 
-/** Cererile echipei PhygitalHub: fără tenant, cu cheia de platformă. */
-async function platformRequest<T>(path: string, key: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', 'X-Platform-Key': key, ...init.headers },
-  })
-  if (!res.ok) {
-    const message =
-      res.status === 403
-        ? 'Cheie de platformă greșită'
-        : res.status === 409
-          ? 'Adresa (slug) este deja folosită de altă firmă'
-          : await errorMessage(res)
-    throw new ApiError(res.status, message)
-  }
-  return res.json() as Promise<T>
+export const authApi = {
+  login: async (email: string, password: string) => {
+    const s = await request<Session>(
+      '/api/auth/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+      { tenant: false },
+    ).catch((e: ApiError) => {
+      throw e.status === 401 ? new ApiError(401, 'Email sau parolă greșită') : e
+    })
+    session.set(s)
+    return s
+  },
+  me: () => request<{ user: User; role: MembershipRole | null }>('/api/me'),
 }
 
 export const platformApi = {
-  tenants: (key: string) => platformRequest<Tenant[]>('/api/platform/tenants', key),
-  createTenant: (key: string, body: CreateTenantRequest) =>
-    platformRequest<Tenant>('/api/platform/tenants', key, { method: 'POST', body: JSON.stringify(body) }),
+  tenants: () => request<Tenant[]>('/api/platform/tenants', {}, { tenant: false }),
+  createTenant: (body: CreateTenantRequest) =>
+    request<Tenant>('/api/platform/tenants', { method: 'POST', body: JSON.stringify(body) }, { tenant: false }),
 }
 
 export const api = {

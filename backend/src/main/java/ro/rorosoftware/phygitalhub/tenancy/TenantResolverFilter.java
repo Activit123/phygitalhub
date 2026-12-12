@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Găsește tenantul fiecărei cereri {@code /api/**} (în afară de {@code /api/platform/**}):
+ * Găsește tenantul fiecărei cereri {@code /api/**} (în afară de {@code /api/platform/**} și {@code /api/auth/**}):
  * mai întâi din headerul {@code X-Tenant}, altfel din subdomeniu
  * ({@code <slug>.<phygitalhub.base-domain>}). Tenant necunoscut sau suspendat: 404.
  */
@@ -39,7 +39,7 @@ public class TenantResolverFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.startsWith("/api/") || path.startsWith("/api/platform/");
+        return !path.startsWith("/api/") || path.startsWith("/api/platform/") || path.startsWith("/api/auth/");
     }
 
     @Override

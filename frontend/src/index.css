@@ -23,7 +23,7 @@ h2 { font-size: 1.1rem; margin-top: 28px; }
 .form { display: flex; gap: 8px; flex-wrap: wrap; }
 .form input { flex: 1; min-width: 160px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .form button { background: var(--brand-secondary); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
-.header-link { margin-left: auto; color: var(--brand-primary); }
+
 .small { font-size: 0.85rem; }
 .success { background: #ecfdf3; border: 1px solid #abefc6; border-radius: 8px; padding: 10px 14px; }
 .tenant-row { display: flex; align-items: center; gap: 12px; }
@@ -40,3 +40,8 @@ h2 { font-size: 1.1rem; margin-top: 28px; }
 .tenant-form button { background: var(--brand-primary); color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 1rem; cursor: pointer; }
 .tenant-form button:disabled { opacity: 0.6; }
 .preview { display: flex; align-items: center; gap: 10px; border-left: 6px solid; padding: 10px 14px; background: #f8f9fb; border-radius: 6px; }
+.narrow { max-width: 420px; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+button.link { background: none; border: 0; color: var(--brand-primary); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.tenant-form fieldset.owner { grid-template-columns: 1fr; }
+.narrow > .muted { margin-bottom: 16px; }

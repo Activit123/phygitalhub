@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -23,12 +24,23 @@ public final class TenantDtos {
             @Pattern(regexp = COLOR) String secondaryColor) {
     }
 
+    /**
+     * Administratorul firmei. Dacă emailul are deja cont, contul existent primește rolul OWNER
+     * și parola e ignorată; altfel se creează un cont nou cu parola dată.
+     */
+    public record OwnerRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @Size(min = 8, max = 100) String password,
+            @Size(max = 100) String displayName) {
+    }
+
     public record CreateTenantRequest(
             @NotBlank @Pattern(regexp = "^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$") String slug,
             @NotBlank @Size(max = 200) String name,
             @NotNull SubscriptionPlan plan,
             @Valid BrandingRequest branding,
-            Set<PlatformModule> modules) {
+            Set<PlatformModule> modules,
+            @Valid OwnerRequest owner) {
     }
 
     public record BrandingResponse(String appName, String logoUrl, String primaryColor, String secondaryColor) {

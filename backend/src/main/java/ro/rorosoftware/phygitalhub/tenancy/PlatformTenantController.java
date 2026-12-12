@@ -15,21 +15,23 @@ import org.springframework.web.bind.annotation.RestController;
 import ro.rorosoftware.phygitalhub.tenancy.TenantDtos.CreateTenantRequest;
 import ro.rorosoftware.phygitalhub.tenancy.TenantDtos.TenantResponse;
 
-/** Operațiuni ale echipei PhygitalHub asupra firmelor client. */
+/** Operațiuni ale echipei PhygitalHub asupra firmelor client (doar administratori de platformă, vezi SecurityConfig). */
 @RestController
 @RequestMapping("/api/platform/tenants")
 public class PlatformTenantController {
 
     private final TenantService service;
+    private final TenantOnboarding onboarding;
 
-    public PlatformTenantController(TenantService service) {
+    public PlatformTenantController(TenantService service, TenantOnboarding onboarding) {
         this.service = service;
+        this.onboarding = onboarding;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TenantResponse create(@Valid @RequestBody CreateTenantRequest request) {
-        return TenantResponse.from(service.create(request));
+        return TenantResponse.from(onboarding.createWithOwner(request));
     }
 
     @GetMapping

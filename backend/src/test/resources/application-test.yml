@@ -6,4 +6,8 @@ spring:
 
 phygitalhub:
   base-domain: phygitalhub.test
-  platform-key: test-platform-key
+  jwt:
+    secret: test-secret-test-secret-test-secret-123
+  admin:
+    email: admin@phygitalhub.test
+    password: admin-password-123
