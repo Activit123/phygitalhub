@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:phygitalhub;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+
+phygitalhub:
+  base-domain: phygitalhub.test
+  platform-key: test-platform-key
