@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { adminApi, staffApi, type MemberProfile, type Quest, type QuestAdmin, type Redemption, type Reward } from './api'
+import {
+  adminApi,
+  CRITERION_LABELS,
+  PERIOD_LABELS,
+  questRule,
+  staffApi,
+  type MemberProfile,
+  type Quest,
+  type QuestAdmin,
+  type QuestCriterion,
+  type QuestPeriod,
+  type Redemption,
+  type Reward,
+} from './api'
 
 /** Casa: personalul caută clientul după codul de membru și îi dă monede, XP și progres la quest-uri. */
 export function CasaPanel({ loyalty, gamification }: { loyalty: boolean; gamification: boolean }) {
@@ -43,11 +56,15 @@ export function CasaPanel({ loyalty, gamification }: { loyalty: boolean; gamific
     if (!member) return
     const r = await run(
       () => staffApi.receipt(member.memberCode, Number(ron)),
-      (r) => `Bon înregistrat: +${r.coinsAwarded} monede${r.xpAwarded ? `, +${r.xpAwarded} XP` : ''}`,
+      (r) =>
+        `Bon înregistrat: +${r.coinsAwarded} monede${r.xpAwarded ? `, +${r.xpAwarded} XP` : ''}` +
+        (r.completedQuests.length ? `. Quest terminat: ${r.completedQuests.map((q) => `„${q.title}”`).join(', ')}!` : ''),
     )
     if (r) {
       setMember(r.member)
       setRon('')
+      const fresh = await staffApi.member(member.memberCode).catch(() => null)
+      if (fresh) setQuests(fresh.quests)
     }
   }
 
@@ -128,8 +145,11 @@ export function CasaPanel({ loyalty, gamification }: { loyalty: boolean; gamific
             <ul className="list">
               {quests.map((q) => (
                 <li key={q.id} className="row">
-                  <span>{q.completed ? '✓ ' : ''}{q.title} <span className="muted small">{q.progress}/{q.target}</span></span>
-                  {!q.completed && <button className="link" onClick={() => advance(q)}>+1 progres</button>}
+                  <span>
+                    {q.completed ? '✓ ' : ''}{q.title} <span className="muted small">{q.progress}/{q.target} · {questRule(q)}</span>
+                  </span>
+                  {!q.completed && q.criterion === 'MANUAL' && <button className="link" onClick={() => advance(q)}>+1 progres</button>}
+                  {!q.completed && q.criterion !== 'MANUAL' && <span className="muted small">automat, din bon</span>}
                 </li>
               ))}
             </ul>
@@ -159,9 +179,10 @@ export function CasaPanel({ loyalty, gamification }: { loyalty: boolean; gamific
   )
 }
 
-export function QuestsPanel() {
+export function QuestsPanel({ loyalty }: { loyalty: boolean }) {
   const [items, setItems] = useState<QuestAdmin[]>([])
-  const [form, setForm] = useState({ title: '', description: '', target: '1', xpReward: '50', coinReward: '0' })
+  const empty = { title: '', description: '', target: '1', xpReward: '50', coinReward: '0', criterion: 'MANUAL' as QuestCriterion, period: 'ONCE' as QuestPeriod, minRon: '50' }
+  const [form, setForm] = useState(empty)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => adminApi.quests().then(setItems).catch((e: Error) => setError(e.message)), [])
   useEffect(() => {
@@ -178,8 +199,11 @@ export function QuestsPanel() {
         target: Number(form.target),
         xpReward: Number(form.xpReward),
         coinReward: Number(form.coinReward),
+        criterion: form.criterion,
+        period: form.period,
+        minRon: form.criterion === 'RECEIPT_MIN_RON' ? Number(form.minRon) : undefined,
       })
-      setForm({ title: '', description: '', target: '1', xpReward: '50', coinReward: '0' })
+      setForm(empty)
       load()
     } catch (err) {
       setError((err as Error).message)
@@ -200,7 +224,7 @@ export function QuestsPanel() {
           <li key={q.id} className={`row ${q.active ? '' : 'inactive'}`}>
             <span>
               <strong>{q.title}</strong>
-              <span className="muted small"> · de {q.target} ori · +{q.xpReward} XP{q.coinReward ? ` · +${q.coinReward} monede` : ''}</span>
+              <span className="muted small"> · {questRule(q)} · +{q.xpReward} XP{q.coinReward ? ` · +${q.coinReward} monede` : ''}</span>
             </span>
             <button className="link" onClick={() => toggle(q)}>{q.active ? 'Oprește' : 'Pornește'}</button>
           </li>
@@ -211,11 +235,32 @@ export function QuestsPanel() {
         <label>Titlu<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="ex. Explorator: joacă 3 jocuri noi" /></label>
         <label>Descriere<input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
         <div className="colors">
-          <label>De câte ori<input type="number" min={1} required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} /></label>
+          <label>
+            Cum se rezolvă
+            <select value={form.criterion} onChange={(e) => setForm({ ...form, criterion: e.target.value as QuestCriterion })}>
+              {(Object.keys(CRITERION_LABELS) as QuestCriterion[])
+                .filter((c) => loyalty || c === 'MANUAL')
+                .map((c) => <option key={c} value={c}>{CRITERION_LABELS[c]}</option>)}
+            </select>
+          </label>
+          <label>
+            Se repetă
+            <select value={form.period} onChange={(e) => setForm({ ...form, period: e.target.value as QuestPeriod })}>
+              {(Object.keys(PERIOD_LABELS) as QuestPeriod[]).map((p) => <option key={p} value={p}>{PERIOD_LABELS[p]}</option>)}
+            </select>
+          </label>
+          {form.criterion === 'RECEIPT_MIN_RON' && (
+            <label>Bon minim (lei)<input type="number" min={1} required value={form.minRon} onChange={(e) => setForm({ ...form, minRon: e.target.value })} /></label>
+          )}
+        </div>
+        {!loyalty && <p className="muted small">Criteriile automate folosesc bonurile de la casă și apar când firma are modulul Loialitate.</p>}
+        <div className="colors">
+          <label>{form.criterion === 'SPEND_RON' ? 'Total lei' : form.criterion === 'VISITS' ? 'Număr de vizite' : 'De câte ori'}<input type="number" min={1} required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} /></label>
           <label>XP la final<input type="number" min={0} required value={form.xpReward} onChange={(e) => setForm({ ...form, xpReward: e.target.value })} /></label>
           <label>Monede la final<input type="number" min={0} required value={form.coinReward} onChange={(e) => setForm({ ...form, coinReward: e.target.value })} /></label>
         </div>
         {error && <p className="error">{error}</p>}
+        <p className="muted small">Clientul va vedea: „{questRule({ criterion: form.criterion, target: Number(form.target) || 1, minRon: Number(form.minRon) || null, period: form.period })}”</p>
         <button type="submit">Adaugă quest</button>
       </form>
     </section>

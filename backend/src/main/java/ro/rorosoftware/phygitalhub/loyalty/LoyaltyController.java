@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ro.rorosoftware.phygitalhub.identity.CurrentUser;
+import ro.rorosoftware.phygitalhub.gamification.GamificationService.QuestView;
 import ro.rorosoftware.phygitalhub.members.MemberService;
 import ro.rorosoftware.phygitalhub.members.MemberService.MemberProfile;
 
@@ -56,7 +57,7 @@ public class LoyaltyController {
     public record BonusRequest(@NotNull @Min(1) @Max(100_000) Integer coins, @NotBlank @Size(max = 200) String reason) {
     }
 
-    public record ReceiptResponse(int coinsAwarded, int xpAwarded, MemberProfile member) {
+    public record ReceiptResponse(int coinsAwarded, int xpAwarded, List<QuestView> completedQuests, MemberProfile member) {
     }
 
     public record UseRedemptionResponse(RedemptionView redemption, String customer) {
@@ -126,7 +127,7 @@ public class LoyaltyController {
     public ReceiptResponse receipt(@PathVariable String code, @Valid @RequestBody ReceiptRequest request) {
         var member = members.byCode(code);
         var result = loyalty.registerReceipt(member, request.ron(), CurrentUser.id().orElseThrow());
-        return new ReceiptResponse(result.coinsAwarded(), result.xpAwarded(), members.profile(members.byCode(code)));
+        return new ReceiptResponse(result.coinsAwarded(), result.xpAwarded(), result.completedQuests(), members.profile(members.byCode(code)));
     }
 
     @PostMapping("/api/staff/members/{code}/bonus")

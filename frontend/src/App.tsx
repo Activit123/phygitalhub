@@ -124,7 +124,7 @@ export default function App() {
       </nav>
 
       {tab === 'casa' && <CasaPanel loyalty={loyalty} gamification={gamification} />}
-      {tab === 'quests' && <QuestsPanel />}
+      {tab === 'quests' && <QuestsPanel loyalty={loyalty} />}
       {tab === 'rewards' && <RewardsPanel />}
       {tab === 'customers' && <CustomersPanel loyalty={loyalty} gamification={gamification} />}
       {tab === 'overview' && <>

@@ -10,5 +10,5 @@ public interface QuestProgressRepository extends JpaRepository<QuestProgress, UU
 
     List<QuestProgress> findByUserId(UUID userId);
 
-    Optional<QuestProgress> findByQuestIdAndUserId(UUID questId, UUID userId);
+    Optional<QuestProgress> findByQuestIdAndUserIdAndPeriodKey(UUID questId, UUID userId, String periodKey);
 }

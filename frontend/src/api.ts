@@ -96,6 +96,37 @@ export interface MemberProfile {
   level: LevelInfo
 }
 
+export type QuestCriterion = 'MANUAL' | 'VISITS' | 'SPEND_RON' | 'RECEIPT_MIN_RON'
+export type QuestPeriod = 'ONCE' | 'WEEKLY' | 'MONTHLY'
+
+export const CRITERION_LABELS: Record<QuestCriterion, string> = {
+  MANUAL: 'Manual (personalul apasă +1)',
+  VISITS: 'Număr de vizite (fiecare bon)',
+  SPEND_RON: 'Total cheltuit (lei)',
+  RECEIPT_MIN_RON: 'Bon de minim X lei',
+}
+
+export const PERIOD_LABELS: Record<QuestPeriod, string> = {
+  ONCE: 'O singură dată',
+  WEEKLY: 'În fiecare săptămână',
+  MONTHLY: 'În fiecare lună',
+}
+
+/** Ce trebuie să facă clientul, în cuvinte. */
+export function questRule(q: { criterion: QuestCriterion; target: number; minRon: number | null; period: QuestPeriod }): string {
+  const when = q.period === 'WEEKLY' ? ' săptămâna asta' : q.period === 'MONTHLY' ? ' luna asta' : ''
+  switch (q.criterion) {
+    case 'VISITS':
+      return `Vino de ${q.target} ori${when}`
+    case 'SPEND_RON':
+      return `Cheltuie ${q.target} lei${when}`
+    case 'RECEIPT_MIN_RON':
+      return q.target === 1 ? `Un bon de minim ${q.minRon} lei${when}` : `${q.target} bonuri de minim ${q.minRon} lei${when}`
+    default:
+      return q.target === 1 ? `Confirmat la casă${when}` : `De ${q.target} ori, confirmat la casă${when}`
+  }
+}
+
 export interface Quest {
   id: string
   title: string
@@ -105,6 +136,9 @@ export interface Quest {
   completed: boolean
   xpReward: number
   coinReward: number
+  criterion: QuestCriterion
+  period: QuestPeriod
+  minRon: number | null
 }
 
 export interface QuestAdmin {
@@ -114,6 +148,9 @@ export interface QuestAdmin {
   target: number
   xpReward: number
   coinReward: number
+  criterion: QuestCriterion
+  period: QuestPeriod
+  minRon: number | null
   active: boolean
 }
 
@@ -278,7 +315,16 @@ export const appApi = {
 /** Dashboard-ul firmei: configurare (patron) și casa (patron + personal). */
 export const adminApi = {
   quests: () => request<QuestAdmin[]>('/api/gamification/admin/quests'),
-  createQuest: (body: { title: string; description?: string; target: number; xpReward: number; coinReward: number }) =>
+  createQuest: (body: {
+    title: string
+    description?: string
+    target: number
+    xpReward: number
+    coinReward: number
+    criterion: QuestCriterion
+    period: QuestPeriod
+    minRon?: number
+  }) =>
     request<QuestAdmin>('/api/gamification/admin/quests', post(body)),
   setQuestActive: (id: string, active: boolean) => request<QuestAdmin>(`/api/gamification/admin/quests/${id}`, patch({ active })),
   rewards: () => request<Reward[]>('/api/loyalty/admin/rewards'),
@@ -291,7 +337,7 @@ export const adminApi = {
 export const staffApi = {
   member: (code: string) => request<{ member: MemberProfile; quests: Quest[] }>(`/api/staff/members/${enc(code)}`),
   receipt: (code: string, ron: number) =>
-    request<{ coinsAwarded: number; xpAwarded: number; member: MemberProfile }>(`/api/staff/members/${enc(code)}/receipt`, post({ ron })),
+    request<{ coinsAwarded: number; xpAwarded: number; completedQuests: Quest[]; member: MemberProfile }>(`/api/staff/members/${enc(code)}/receipt`, post({ ron })),
   bonus: (code: string, coins: number, reason: string) =>
     request<MemberProfile>(`/api/staff/members/${enc(code)}/bonus`, post({ coins, reason })),
   advanceQuest: (code: string, questId: string) =>

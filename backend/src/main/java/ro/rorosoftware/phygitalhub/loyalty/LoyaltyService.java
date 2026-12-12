@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import ro.rorosoftware.phygitalhub.gamification.GamificationService;
+import ro.rorosoftware.phygitalhub.gamification.GamificationService.QuestView;
 import ro.rorosoftware.phygitalhub.gamification.XpLedger;
 import ro.rorosoftware.phygitalhub.identity.Codes;
 import ro.rorosoftware.phygitalhub.identity.TenantMembership;
@@ -26,10 +28,12 @@ public class LoyaltyService {
     private final CoinLedger coins;
     private final XpLedger xp;
     private final CurrentTenant currentTenant;
+    private final GamificationService gamification;
 
     public LoyaltyService(RewardRepository rewards, RewardRedemptionRepository redemptions,
                           TenantMembershipRepository memberships, CoinLedger coins, XpLedger xp,
-                          CurrentTenant currentTenant) {
+                          CurrentTenant currentTenant, GamificationService gamification) {
+        this.gamification = gamification;
         this.rewards = rewards;
         this.redemptions = redemptions;
         this.memberships = memberships;
@@ -38,7 +42,7 @@ public class LoyaltyService {
         this.currentTenant = currentTenant;
     }
 
-    public record ReceiptResult(int coinsAwarded, int xpAwarded) {
+    public record ReceiptResult(int coinsAwarded, int xpAwarded, List<QuestView> completedQuests) {
     }
 
     /**
@@ -50,9 +54,11 @@ public class LoyaltyService {
         Tenant tenant = currentTenant.get();
         int coinAmount = ron * tenant.getCoinsPerRon();
         coins.grant(member, coinAmount, "Bon de " + ron + " lei", staffId);
-        int xpAmount = tenant.hasModule(PlatformModule.GAMIFICATION) ? ron : 0;
+        boolean gamified = tenant.hasModule(PlatformModule.GAMIFICATION);
+        int xpAmount = gamified ? ron : 0;
         xp.award(member, xpAmount, "Bon de " + ron + " lei");
-        return new ReceiptResult(coinAmount, xpAmount);
+        List<QuestView> completed = gamified ? gamification.onReceipt(member, ron, staffId) : List.of();
+        return new ReceiptResult(coinAmount, xpAmount, completed);
     }
 
     @Transactional

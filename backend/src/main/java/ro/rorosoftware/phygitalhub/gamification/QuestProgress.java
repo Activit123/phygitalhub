@@ -10,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import org.hibernate.annotations.TenantId;
 
@@ -31,8 +32,15 @@ public class QuestProgress {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
+    /** Intervalul la care se referă progresul: ONCE, 2026-W50 sau 2026-12. */
+    @Column(name = "period_key", nullable = false, updatable = false, length = 10)
+    private String periodKey;
+
     @Column(nullable = false)
     private int progress;
+
+    @Version
+    private long version;
 
     @Column(name = "completed_at")
     private Instant completedAt;
@@ -43,19 +51,20 @@ public class QuestProgress {
     protected QuestProgress() {
     }
 
-    public QuestProgress(UUID questId, UUID userId) {
+    public QuestProgress(UUID questId, UUID userId, String periodKey) {
         this.id = UUID.randomUUID();
+        this.periodKey = periodKey;
         this.questId = questId;
         this.userId = userId;
         this.updatedAt = Instant.now();
     }
 
-    /** Adaugă un pas; întoarce true dacă exact acum s-a terminat questul. */
-    public boolean advance(int target) {
-        if (completedAt != null) {
+    /** Adaugă {@code step} la progres; întoarce true dacă exact acum s-a terminat questul. */
+    public boolean advance(int step, int target) {
+        if (completedAt != null || step <= 0) {
             return false;
         }
-        progress = Math.min(target, progress + 1);
+        progress = Math.min(target, progress + step);
         updatedAt = Instant.now();
         if (progress >= target) {
             completedAt = updatedAt;
@@ -70,6 +79,10 @@ public class QuestProgress {
 
     public UUID getUserId() {
         return userId;
+    }
+
+    public String getPeriodKey() {
+        return periodKey;
     }
 
     public int getProgress() {

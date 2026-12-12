@@ -40,6 +40,18 @@ public class Quest {
     @Column(name = "coin_reward", nullable = false)
     private int coinReward;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private QuestCriterion criterion = QuestCriterion.MANUAL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private QuestPeriod period = QuestPeriod.ONCE;
+
+    /** Doar pentru RECEIPT_MIN_RON: valoarea minimă a bonului. */
+    @Column(name = "min_ron")
+    private Integer minRon;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -49,8 +61,12 @@ public class Quest {
     protected Quest() {
     }
 
-    public Quest(String title, String description, int target, int xpReward, int coinReward) {
+    public Quest(String title, String description, int target, int xpReward, int coinReward,
+                 QuestCriterion criterion, QuestPeriod period, Integer minRon) {
         this.id = UUID.randomUUID();
+        this.criterion = criterion;
+        this.period = period;
+        this.minRon = criterion == QuestCriterion.RECEIPT_MIN_RON ? minRon : null;
         this.title = title;
         this.description = description;
         this.target = target;
@@ -85,6 +101,18 @@ public class Quest {
 
     public int getCoinReward() {
         return coinReward;
+    }
+
+    public QuestCriterion getCriterion() {
+        return criterion;
+    }
+
+    public QuestPeriod getPeriod() {
+        return period;
+    }
+
+    public Integer getMinRon() {
+        return minRon;
     }
 
     public boolean isActive() {

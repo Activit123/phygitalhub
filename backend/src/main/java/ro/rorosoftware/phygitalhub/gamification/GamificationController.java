@@ -35,17 +35,20 @@ public class GamificationController {
     private static final String OWNER = "@tenantAccess.hasRole('OWNER') and @tenantAccess.moduleEnabled('GAMIFICATION')";
 
     public record QuestAdminView(UUID id, String title, String description, int target, int xpReward, int coinReward,
-                                 boolean active) {
+                                 QuestCriterion criterion, QuestPeriod period, Integer minRon, boolean active) {
         static QuestAdminView from(Quest q) {
             return new QuestAdminView(q.getId(), q.getTitle(), q.getDescription(), q.getTarget(), q.getXpReward(),
-                    q.getCoinReward(), q.isActive());
+                    q.getCoinReward(), q.getCriterion(), q.getPeriod(), q.getMinRon(), q.isActive());
         }
     }
 
+    /** target: număr de pași (MANUAL, VISITS, RECEIPT_MIN_RON) sau lei de cheltuit (SPEND_RON). */
     public record CreateQuestRequest(@NotBlank @Size(max = 120) String title, @Size(max = 500) String description,
-                                     @NotNull @Min(1) @Max(1000) Integer target,
+                                     @NotNull @Min(1) @Max(1_000_000) Integer target,
                                      @NotNull @Min(0) @Max(100_000) Integer xpReward,
-                                     @NotNull @Min(0) @Max(100_000) Integer coinReward) {
+                                     @NotNull @Min(0) @Max(100_000) Integer coinReward,
+                                     QuestCriterion criterion, QuestPeriod period,
+                                     @Min(1) @Max(100_000) Integer minRon) {
     }
 
     public record ActiveRequest(@NotNull Boolean active) {
@@ -82,7 +85,9 @@ public class GamificationController {
     @ResponseStatus(HttpStatus.CREATED)
     public QuestAdminView create(@Valid @RequestBody CreateQuestRequest r) {
         return QuestAdminView.from(gamification.createQuest(r.title().trim(), r.description(), r.target(),
-                r.xpReward(), r.coinReward()));
+                r.xpReward(), r.coinReward(),
+                r.criterion() == null ? QuestCriterion.MANUAL : r.criterion(),
+                r.period() == null ? QuestPeriod.ONCE : r.period(), r.minRon()));
     }
 
     @PatchMapping("/api/gamification/admin/quests/{id}")

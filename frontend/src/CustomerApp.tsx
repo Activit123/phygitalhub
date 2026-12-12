@@ -11,6 +11,7 @@ import {
   type Redemption,
   type Reward,
   type TenantConfig,
+  questRule,
 } from './api'
 import Qr from './Qr'
 
@@ -247,6 +248,7 @@ function QuestCard({ q }: { q: Quest }) {
         <strong>{q.completed ? '✓ ' : ''}{q.title}</strong>
         <span className="muted small">{q.progress}/{q.target}</span>
       </div>
+      <p className="small">{questRule(q)}</p>
       {q.description && <p className="muted small">{q.description}</p>}
       <div className="bar"><div style={{ width: `${Math.round((q.progress / q.target) * 100)}%` }} /></div>
       <p className="small">
@@ -265,7 +267,7 @@ function Quests() {
   return (
     <>
       <h2>Quest-uri</h2>
-      <p className="muted small">Progresul se adaugă la casă, când arăți cardul de membru.</p>
+      <p className="muted small">Progresul se adaugă la casă, când arăți cardul de membru. Cele săptămânale și lunare o iau de la capăt în fiecare perioadă.</p>
       {quests.length === 0 && <p className="muted">Firma nu are încă quest-uri.</p>}
       {[...quests].sort((a, b) => Number(a.completed) - Number(b.completed)).map((q) => <QuestCard key={q.id} q={q} />)}
     </>
