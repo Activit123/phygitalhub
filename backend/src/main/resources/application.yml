@@ -9,6 +9,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  web:
+    error:
+      # Motivele din ResponseStatusException (ex. „Email sau parolă greșită”) ajung la client; fără stack trace.
+      # (În Spring Boot 4 proprietatea s-a mutat din server.error.* aici.)
+      include-message: always
   flyway:
     enabled: true
     # Migrațiile comune + cele specifice bazei (ex. Row-Level Security doar pe PostgreSQL).
@@ -16,9 +21,6 @@ spring:
 
 server:
   port: ${PORT:8080}
-  error:
-    # Motivele din ResponseStatusException (ex. „Email sau parolă greșită”) ajung la client; fără stack trace.
-    include-message: always
 
 management:
   endpoints:
