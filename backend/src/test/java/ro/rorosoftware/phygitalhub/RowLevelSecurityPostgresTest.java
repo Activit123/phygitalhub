@@ -87,6 +87,6 @@ class RowLevelSecurityPostgresTest {
         assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO locations (id, tenant_id, name, created_at) VALUES (?, ?, 'intrus', now())",
                 UUID.randomUUID(), b.getId()))
-                .hasMessageContaining("row-level security");
+                .rootCause().hasMessageContaining("row-level security");
     }
 }
