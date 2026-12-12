@@ -4,6 +4,10 @@ import java.util.Arrays;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
+
+import ro.rorosoftware.phygitalhub.tenancy.PlatformModule;
+import ro.rorosoftware.phygitalhub.tenancy.TenantContext;
+import ro.rorosoftware.phygitalhub.tenancy.TenantRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -15,9 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class TenantAccess {
 
     private final TenantMembershipRepository memberships;
+    private final TenantRepository tenants;
 
-    public TenantAccess(TenantMembershipRepository memberships) {
+    public TenantAccess(TenantMembershipRepository memberships, TenantRepository tenants) {
         this.memberships = memberships;
+        this.tenants = tenants;
+    }
+
+    /** Modulul e activ pentru firma curentă (un modul neplătit e blocat și pe server, nu doar ascuns). */
+    @Transactional(readOnly = true)
+    public boolean moduleEnabled(String module) {
+        PlatformModule m = PlatformModule.valueOf(module);
+        return TenantContext.get().flatMap(tenants::findById).map(t -> t.hasModule(m)).orElse(false);
     }
 
     @Transactional(readOnly = true)

@@ -32,6 +32,16 @@ public class TenantMembership {
     @Column(nullable = false, length = 20)
     private MembershipRole role;
 
+    /** Codul de pe cardul QR al clientului, scanat sau tastat la casă. Unic în firmă. */
+    @Column(name = "member_code", nullable = false, updatable = false, length = 12)
+    private String memberCode;
+
+    @Column(nullable = false)
+    private int coins;
+
+    @Column(nullable = false)
+    private int xp;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -42,6 +52,7 @@ public class TenantMembership {
         this.id = UUID.randomUUID();
         this.userId = userId;
         this.role = role;
+        this.memberCode = Codes.random(8);
     }
 
     @PrePersist
@@ -64,4 +75,17 @@ public class TenantMembership {
     public MembershipRole getRole() {
         return role;
     }
+
+    public String getMemberCode() {
+        return memberCode;
+    }
+
+    public int getCoins() {
+        return coins;
+    }
+
+    public int getXp() {
+        return xp;
+    }
+
 }

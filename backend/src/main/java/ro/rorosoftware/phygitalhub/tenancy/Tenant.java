@@ -54,6 +54,10 @@ public class Tenant {
     @Column(name = "module", nullable = false, length = 40)
     private Set<PlatformModule> modules = EnumSet.noneOf(PlatformModule.class);
 
+    /** Câte monede primește clientul pentru fiecare leu de pe bon. */
+    @Column(name = "coins_per_ron", nullable = false)
+    private int coinsPerRon = 1;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -88,6 +92,14 @@ public class Tenant {
 
     public boolean isActive() {
         return status == TenantStatus.ACTIVE;
+    }
+
+    public boolean hasModule(PlatformModule module) {
+        return modules.contains(module);
+    }
+
+    public int getCoinsPerRon() {
+        return coinsPerRon;
     }
 
     public UUID getId() {
