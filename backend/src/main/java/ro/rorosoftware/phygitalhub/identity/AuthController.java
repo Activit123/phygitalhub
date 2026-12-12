@@ -67,6 +67,9 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public TokenResponse register(@Valid @RequestBody RegisterRequest request) {
         TenantContext.require();
+        if (!tenantAccess.tenantActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Firma nu primește clienți noi momentan");
+        }
         User user = identity.registerCustomer(request.email(), request.password(), request.displayName());
         JwtService.IssuedToken token = jwt.issue(user);
         return new TokenResponse(token.token(), token.expiresAt(), UserResponse.from(user));

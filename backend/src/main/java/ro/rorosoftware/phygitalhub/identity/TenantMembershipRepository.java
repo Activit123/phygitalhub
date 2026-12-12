@@ -18,6 +18,12 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
 
     List<TenantMembership> findTop200ByRoleOrderByXpDesc(MembershipRole role);
 
+    List<TenantMembership> findByRoleInOrderByCreatedAtAsc(java.util.Collection<MembershipRole> roles);
+
+    long countByRole(MembershipRole role);
+
+    long countByRoleAndCreatedAtGreaterThanEqual(MembershipRole role, java.time.Instant since);
+
     // Actualizările în masă primesc tenantul explicit (nu ne bazăm doar pe @TenantId pentru UPDATE).
 
     /** Scade monedele doar dacă soldul ajunge (atomic, fără curse între două cereri). */

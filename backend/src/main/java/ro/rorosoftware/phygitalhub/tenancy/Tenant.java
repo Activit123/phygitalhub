@@ -133,4 +133,31 @@ public class Tenant {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setStatus(TenantStatus status) {
+        this.status = status;
+    }
+
+    public void setPlan(SubscriptionPlan plan) {
+        this.plan = plan;
+    }
+
+    public void setBranding(TenantBranding branding) {
+        this.branding = branding;
+    }
+
+    public void setModules(Set<PlatformModule> modules) {
+        this.modules.clear();
+        if (modules != null) {
+            this.modules.addAll(modules);
+        }
+    }
+
+    public void setCoinsPerRon(int coinsPerRon) {
+        this.coinsPerRon = coinsPerRon;
+    }
 }
