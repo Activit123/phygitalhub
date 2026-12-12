@@ -110,12 +110,12 @@ export const session = {
 }
 
 /**
- * În producție tenantul vine din subdomeniu (backend-ul îl citește din Host).
- * În dezvoltare (localhost) îl trimitem explicit în headerul X-Tenant:
- * din `?tenant=<slug>` în URL, altfel din VITE_DEV_TENANT.
+ * Cu subdomenii per firmă, backend-ul citește tenantul din Host și nu trimitem nimic.
+ * Până atunci (local și pe staging) îl trimitem în headerul X-Tenant, din `?tenant=<slug>` în URL,
+ * altfel din VITE_DEV_TENANT. Headerul doar alege firma; accesul îl decide rolul din cont.
  */
 export function devTenant(): string | null {
-  const fromUrl = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('tenant') : null
+  const fromUrl = new URLSearchParams(window.location.search).get('tenant')
   return fromUrl || import.meta.env.VITE_DEV_TENANT || null
 }
 

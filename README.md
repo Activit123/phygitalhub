@@ -72,4 +72,6 @@ npm run dev
 # (te autentifici cu adminul de mai sus și creezi o firmă împreună cu administratorul ei)
 ```
 
-Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL).
+Deploy de test pe Railway + Netlify: vezi [docs/deploy.md](docs/deploy.md).
+
+Teste backend: `cd backend && mvn test` (rulează pe H2 în modul PostgreSQL; testul de Row-Level Security rulează pe PostgreSQL real când există Docker, ex. în CI).

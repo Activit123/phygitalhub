@@ -1,0 +1,14 @@
+# Dashboard-ul (frontend/) pe Netlify.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Aplicație cu o singură pagină
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
