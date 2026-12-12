@@ -5,6 +5,8 @@ spring:
     password: ""
 
 phygitalhub:
+  rls:
+    enabled: false # H2 nu are Row-Level Security; vezi RowLevelSecurityPostgresTest
   base-domain: phygitalhub.test
   jwt:
     secret: test-secret-test-secret-test-secret-123
