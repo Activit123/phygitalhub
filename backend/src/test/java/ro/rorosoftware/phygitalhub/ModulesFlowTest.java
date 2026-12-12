@@ -148,6 +148,17 @@ class ModulesFlowTest {
     }
 
     @Test
+    void existingAccountCanJoinAnotherFirm() throws Exception {
+        // patronul firmei fără module are deja cont; intră ca client la Cafe Joc
+        mvc.perform(as(get("/api/app/me"), plainOwner, "cafe-joc")).andExpect(status().isForbidden());
+        mvc.perform(as(post("/api/app/join"), plainOwner, "cafe-joc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.coins").value(0));
+        mvc.perform(as(get("/api/loyalty/admin/rewards"), plainOwner, "cafe-joc")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void unknownMemberCodeIsNotFound() throws Exception {
         mvc.perform(as(get("/api/staff/members/NUEXISTA"), owner, "cafe-joc")).andExpect(status().isNotFound());
     }

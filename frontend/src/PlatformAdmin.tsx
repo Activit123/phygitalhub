@@ -138,7 +138,7 @@ export default function PlatformAdmin() {
                 <span className="muted"> · {t.slug} · {t.plan}</span>
                 <div className="muted small">{t.modules.map((m) => MODULE_LABELS[m] ?? m).join(', ') || 'Niciun modul'}</div>
               </div>
-              <a href={`?tenant=${t.slug}`}>Deschide</a>
+              <a href={`?tenant=${t.slug}`}>Dashboard</a> · <a href={`?app&tenant=${t.slug}`}>App clienți</a>
             </li>
           ))}
         </ul>
@@ -149,7 +149,8 @@ export default function PlatformAdmin() {
         {created && (
           <p className="success">
             Am creat <strong>{created.name}</strong>. Administratorul se poate autentifica pe{' '}
-            <a href={`?tenant=${created.slug}`}>dashboard-ul firmei</a>.
+            <a href={`?tenant=${created.slug}`}>dashboard-ul firmei</a>, iar clienții folosesc{' '}
+            <a href={`?app&tenant=${created.slug}`}>aplicația clienților</a>.
           </p>
         )}
         <form onSubmit={createTenant} className="tenant-form">

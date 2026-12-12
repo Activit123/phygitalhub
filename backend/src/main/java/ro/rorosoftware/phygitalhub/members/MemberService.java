@@ -44,6 +44,14 @@ public class MemberService {
     }
 
     /** Contul utilizatorului curent în firma curentă (404 dacă nu e membru, ex. admin de platformă). */
+    /** Un cont existent (de la altă firmă) devine client și aici; dacă e deja membru, rămâne cum e. */
+    @Transactional
+    public TenantMembership join() {
+        UUID userId = CurrentUser.id().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return memberships.findByUserId(userId)
+                .orElseGet(() -> memberships.save(new TenantMembership(userId, MembershipRole.CUSTOMER)));
+    }
+
     @Transactional(readOnly = true)
     public TenantMembership currentMembership() {
         UUID userId = CurrentUser.id().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));

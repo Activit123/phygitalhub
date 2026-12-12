@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,6 +35,13 @@ public class MembersController {
     @PreAuthorize("@tenantAccess.isMember()")
     public MemberProfile me() {
         return members.profile(members.currentMembership());
+    }
+
+    /** Intră ca client la firma curentă cu un cont deja existent. */
+    @PostMapping("/api/app/join")
+    @PreAuthorize("isAuthenticated()")
+    public MemberProfile join() {
+        return members.profile(members.join());
     }
 
     /** Clienții firmei, după XP (dashboard). */
